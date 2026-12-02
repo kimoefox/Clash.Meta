@@ -23,26 +23,7 @@ On top of merging the latest `MetaCubeX/mihomo` (`Alpha`) and `AirportR/mihomo` 
    - Pure-Go protocol implementation (`transport/iwan/`) supporting MD5 control packet signing, AES-128-ECB password authentication TLV, optional 8-byte repeating XOR data encryption (`encrypt`), `IPFRAG` reassembly, optional `SEGRT` decrypt, `pipe-id`/`pipe-idx`, and graceful `PKT_CLOSE`.
    - Runs over mihomo's built-in userspace IP stack (`mipstack` / `gVisor`) without OS TUN privileges, supporting TCP & UDP, lazy connect, `handshake-timeout`, `remote-dns-resolve` (falling back to `OPENACK`-pushed DNS when `dns` is unset), and `dialer-proxy` chaining.
    - Power-saving integration: configurable `idle-timeout` (default `60s`, `0` disables auto-timer) and Bettbox `CloseIdle()` support to stop 2s `ECHO` keepalives when idle and transparently reconnect on next dial.
-
-   ```yaml
-   proxies:
-     - name: "iwan"
-       type: iwan
-       server: server
-       port: 443
-       username: myuser
-       password: mypassword
-       mtu: 1400
-       encrypt: false
-       # udp: true
-       # handshake-timeout: 6
-       # idle-timeout: 60
-       # remote-dns-resolve: false
-       # dns: [1.1.1.1]
-       # pipe-id: 0
-       # pipe-idx: 0
-       # ip-stack: mipstack # mipstack | gvisor | auto
-   ```
+   - See [Panabit iWAN (`type: iwan`) Configuration](#panabit-iwan-type-iwan-configuration) below for the full node schema and field reference.
 
 2. **Full Bettbox `v1.20.3` core patch set (standalone-compatible)**:
    - **Power-saving & idle cleanup**: `CloseIdle()` across Hysteria, Hysteria2, TUIC, gRPC, VLESS-XHTTP, AnyTLS, plus extended to `Miu` and `Iwan`; lazy AnyTLS idle cleanup; deduplicated/batched health checks; TUN IPv6 UDP fast-reject.
@@ -54,6 +35,71 @@ On top of merging the latest `MetaCubeX/mihomo` (`Alpha`) and `AirportR/mihomo` 
 4. **Restored upstream `mieru` inbound fix (`#3236`)**: Re-applied `inbound.WithInUser` metadata for both TCP and UDP in `listener/mieru/server.go`.
 5. **Hardened `ninja` subscription deobfuscation & password fallback**: Restored `AirportR`'s `mihomo-ninja` subscription deobfuscation (`transport/ninja/obf.go`) with strict `#!PASS-INFO` field allowlists, `node_password`/`node-password` support, BaseN validation, `proxy-providers` isolation, and empty `password` -> `node-password` fallback.
 6. **Multi-platform CI & Releases**: `.github/workflows/build.yml` runs protocol/core tests and publishes pre-built binaries (with `with_gvisor`) for Linux, macOS, Windows, Android (NDK), and FreeBSD.
+
+## Panabit iWAN (`type: iwan`) Configuration
+
+### Minimal Example
+
+```yaml
+proxies:
+  - name: "iwan"
+    type: iwan
+    server: server.example.com
+    port: 443
+    username: myuser
+    password: mypassword
+    mtu: 1400
+    encrypt: false
+```
+
+### Full Example (with UDP, Remote DNS & Power-Saving Options)
+
+```yaml
+proxies:
+  - name: "iwan-full"
+    type: iwan
+    server: server.example.com
+    port: 443
+    username: myuser
+    password: mypassword
+    mtu: 1400
+    encrypt: true
+    udp: true
+    handshake-timeout: 6
+    idle-timeout: 60
+    remote-dns-resolve: true
+    # dns: [1.1.1.1, 8.8.8.8] # omit to automatically use DNS pushed by OPENACK
+    pipe-id: 0
+    pipe-idx: 0
+    ip-stack: mipstack        # mipstack | gvisor | auto
+    # dialer-proxy: "relay"   # standard mihomo BasicOption fields also supported
+```
+
+### Field Reference
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `name` | `string` | Yes | — | Proxy node name. |
+| `type` | `string` | Yes | — | Must be `iwan`. |
+| `server` | `string` | Yes | — | Panabit iWAN server hostname or IP address. |
+| `port` | `int` | Yes | — | Server UDP port (`1`–`65535`). |
+| `username` | `string` | Yes | — | iWAN account username (max 253 bytes). |
+| `password` | `string` | Yes | — | iWAN account password. Passwords longer than 16 bytes are truncated by the protocol's single AES-128-ECB auth block. |
+| `mtu` | `int` | No | `1400` | Tunnel MTU (`68`–`1600`). Automatically clamped down if the server returns a smaller MTU in `OPENACK`. |
+| `encrypt` | `bool` | No | `false` | Enable 8-byte repeating XOR data encryption (`PKT_DATA_ENC`, key `MD5(username + password)[:8]`). |
+| `udp` | `bool` | No | `false` | Enable UDP relay over the userspace IP stack. |
+| `handshake-timeout` | `int` | No | `6` | Handshake timeout in seconds (`PKT_OPEN` is retried every 2s). |
+| `idle-timeout` | `int` | No | `60` | Idle auto-disconnect timeout in seconds. After all connections close and stay idle for this duration, sends `PKT_CLOSE` and stops the 2s `ECHO` keepalive until the next dial. Set `0` to disable the auto-timer (still responds to `CloseIdle()`). |
+| `remote-dns-resolve` | `bool` | No | `false` | Resolve target domains inside the iWAN tunnel instead of locally. |
+| `dns` | `[]string` | No | *(from `OPENACK`)* | DNS server(s) used when `remote-dns-resolve: true`. If omitted, uses the DNS server(s) pushed by the iWAN server (TLV 5 / TLV 6). |
+| `pipe-id` | `int` | No | `0` | Optional Panabit pipe ID (`0`–`32767`, sent in TLV `0x0a` when non-zero). |
+| `pipe-idx` | `int` | No | `0` | Optional Panabit pipe index (`0` or `1`, sent in TLV `0x0a` when non-zero). |
+| `ip-stack` | `string` | No | `mipstack` | Userspace L3 stack (`mipstack`, `gvisor`, or `auto`). |
+
+> **Notes:**
+> - **Outbound only**: Acts as a client proxy outbound; no OS TUN privileges or root permissions are needed.
+> - **IPv4 tunnel**: Panabit iWAN is an IPv4-only L3 tunnel; IPv6 destinations routed to an `iwan` proxy are rejected.
+> - **Standard fields**: Common mihomo options (`dialer-proxy`, `interface-name`, `routing-mark`, `ip-version`) are supported for dialing the upstream UDP server.
 
 ## License
 
