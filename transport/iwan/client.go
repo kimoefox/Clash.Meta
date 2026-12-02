@@ -116,9 +116,20 @@ func (c *Client) Handshake(ctx context.Context) (*HandshakeResult, error) {
 	}
 
 	// Retry OPEN every AuthRetryInterval until handshake succeeds or cancels.
+	// Wait for the retry goroutine to exit before clearing the read deadline so
+	// a late hsCtx cancellation can never race with subsequent ReadIPPacket calls.
 	done := make(chan struct{})
-	defer close(done)
+	retryDone := make(chan struct{})
+	if deadline, ok := hsCtx.Deadline(); ok {
+		_ = c.conn.SetReadDeadline(deadline)
+	}
+	defer func() {
+		close(done)
+		<-retryDone
+		_ = c.conn.SetReadDeadline(time.Time{})
+	}()
 	go func() {
+		defer close(retryDone)
 		ticker := time.NewTicker(AuthRetryInterval)
 		defer ticker.Stop()
 		for {
@@ -133,11 +144,6 @@ func (c *Client) Handshake(ctx context.Context) (*HandshakeResult, error) {
 			}
 		}
 	}()
-
-	if deadline, ok := hsCtx.Deadline(); ok {
-		_ = c.conn.SetReadDeadline(deadline)
-		defer func() { _ = c.conn.SetReadDeadline(time.Time{}) }()
-	}
 
 	buf := make([]byte, 2048)
 	for {
