@@ -211,7 +211,7 @@ jobs:
 
             ### Highlights
             - Merged latest [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) (`Alpha`) and [AirportR/mihomo](https://github.com/AirportR/mihomo) (`Alpha`) with full upstream Git histories preserved
-            - Full [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) v1.20.0 power-saving & low-memory core patches (`CloseIdle` for Hysteria/Hysteria2/TUIC/gRPC/Miu, lazy AnyTLS cleanup, healthcheck dedup/reuse/batching, IPv6 UDP fast-reject, flat mmap GeoSite & rule-set caches, `runtime/metrics`, DoH3/DoQ recovery) + upstream `mieru` `#3236` fix preserved
+            - Full [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) v1.20.3 power-saving, concurrency, and low-memory core patches (`CloseIdle` for Hysteria/Hysteria2/TUIC/gRPC/VLESS-XHTTP/AnyTLS/Miu/Iwan, AnyTLS stream race fix, classical rule-set segmented hash/CIDR acceleration, MMDB reload RWMutex, URLTest dead-node stability, DNS transport reset, overlay adapter lifecycle hooks, lazy AnyTLS cleanup, healthcheck dedup/reuse/batching, IPv6 UDP fast-reject, flat mmap GeoSite & rule-set caches, `runtime/metrics`, DoH3/DoQ recovery) + upstream `mieru` `#3236` fix preserved
             - `x365` outbound + share link converter
             - `miu` outbound, inbound listener, padding, and share link converter
             - `ninja` outbound (with empty `password` fallback fix and hardened `#!PASS-INFO` subscription deobfuscation supporting `proxy-providers` isolation)
@@ -220,7 +220,7 @@ jobs:
             ### Credits & Acknowledgements
             - Upstream core: [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) (GPL-3.0)
             - Protocol integrations & Bettbox core patches: [AirportR/mihomo](https://github.com/AirportR/mihomo) (`AirportR`, `wangwei354`)
-            - Protocol & ecosystem upstreams: [MiuProtocol/Miu](https://github.com/MiuProtocol/Miu) (MIT), [SakurakaiCat/x365-core](https://github.com/SakurakaiCat/x365-core), [Ricky-Hao/iwand](https://github.com/Ricky-Hao/iwand), [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) v1.20.0
+            - Protocol & ecosystem upstreams: [MiuProtocol/Miu](https://github.com/MiuProtocol/Miu) (MIT), [SakurakaiCat/x365-core](https://github.com/SakurakaiCat/x365-core), [Ricky-Hao/iwand](https://github.com/Ricky-Hao/iwand), [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) v1.20.3
 
             > Unofficial personal build — please report build or runtime issues in this repository rather than upstream.
           files: |
