@@ -34,7 +34,7 @@ On top of merging the latest `MetaCubeX/mihomo` (`Alpha`) and `AirportR/mihomo` 
    - TUN IPv6 fixes (`sing-tun v0.4.30`), TUIC `ech-opts` per-dial TLS config fix (`#3564`), Snell inbound AEAD deadline sync (`#3597`), preserving outer ALPN for WSS+ECH, Hysteria2 converter IPv6 port-hopping (`#3610`) & URI userinfo decode (`#3575`), Android WASM compiler engine (`wazero`), Sniffer `skipList` zero-byte protection (`#3550`), forgetting in-flight DNS lookups on `ResetConnection` (`#3533`), `xhttp` system-clock panic guard (`#3521`), XHTTP HTTP/2 stream receive window config (`#3331`), Hysteria defragger reset (`#3537`), WebSocket upgrade validation (`#3538`), and `smux` error cleanup (`#3517`).
 4. **Restored upstream `mieru` inbound fix (`#3236`)**: Re-applied `inbound.WithInUser` metadata for both TCP and UDP in `listener/mieru/server.go`.
 5. **Hardened `ninja` subscription deobfuscation & password fallback**: Restored `AirportR`'s `mihomo-ninja` subscription deobfuscation (`transport/ninja/obf.go`) with strict `#!PASS-INFO` field allowlists, `node_password`/`node-password` support, BaseN validation, `proxy-providers` isolation, and empty `password` -> `node-password` fallback.
-6. **Multi-platform CI & Releases**: `.github/workflows/build.yml` runs protocol/core tests and publishes pre-built binaries (with `with_gvisor`) for Linux, macOS, Windows, Android (NDK), and FreeBSD.
+6. **Multi-platform CI & Releases**: `.github/workflows/build.yml` runs protocol/core tests and publishes formal `Latest` multi-platform releases (with `with_gvisor`) for Linux, macOS, Windows, Android (NDK), and FreeBSD on version tags following `v<mihomo-version>-F<rev>` (e.g. `v1.19.35-F1`, `v1.19.35-F2`).
 
 ## Panabit iWAN (`type: iwan`) Configuration
 

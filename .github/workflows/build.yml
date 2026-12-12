@@ -4,17 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag version (leave empty for Prerelease-Alpha)"
-        required: false
-        default: ""
+        description: "Release tag version (e.g. v1.19.35-F1)"
+        required: true
   push:
-    branches:
-      - Alpha
     tags:
       - "v*"
-    paths-ignore:
-      - "docs/**"
-      - "README.md"
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
@@ -172,15 +166,19 @@ jobs:
           if [ -n "${{ github.event.inputs.version }}" ]; then
             TAG="${{ github.event.inputs.version }}"
             IS_PRERELEASE="false"
+            RELEASE_NAME="${TAG}"
           elif [ "${{ github.ref_type }}" = "tag" ]; then
             TAG="${{ github.ref_name }}"
             IS_PRERELEASE="false"
+            RELEASE_NAME="${TAG}"
           else
             TAG="Prerelease-${GITHUB_REF_NAME}"
             IS_PRERELEASE="true"
+            RELEASE_NAME="${TAG} (${VERSION})"
           fi
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=${RELEASE_NAME}" >> "$GITHUB_ENV"
           echo "IS_PRERELEASE=${IS_PRERELEASE}" >> "$GITHUB_ENV"
           echo "BUILDTIME=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')" >> "$GITHUB_ENV"
 
@@ -203,7 +201,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: "${{ env.RELEASE_TAG }} (${{ env.VERSION }})"
+          name: "${{ env.RELEASE_NAME }}"
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}
           make_latest: ${{ env.IS_PRERELEASE != 'true' }}
           body: |
