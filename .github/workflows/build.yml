@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag version (e.g. v1.19.35-F1)"
+        description: "Release tag version (e.g. v1.19.36-F1)"
         required: true
   push:
     tags:
@@ -30,8 +30,8 @@ jobs:
       - name: Run protocol & patch unit tests
         run: |
           go test -v -run '(?i)(x365|miu|ninja|iwan)' ./adapter/outbound/...
-          go test -v -run '(?i)(miu|sudoku)' ./listener/inbound/...
-          go test ./adapter ./adapter/outbound ./adapter/outboundgroup ./adapter/provider ./common/net ./common/net/packet ./common/structure ./common/utils ./component/fakeip ./component/geodata/... ./component/sniffer ./component/updater ./dns ./hub/executor ./hub/route ./listener ./listener/sing ./listener/sing_tun ./rules/provider ./transport/anytls/session ./transport/gun ./transport/hysteria/core ./transport/sudoku/... ./transport/xhttp ./transport/x365 ./transport/ninja ./transport/miu ./transport/iwan ./common/convert ./config ./tunnel
+          go test -v -run '(?i)(miu|sudoku|naive)' ./listener/inbound/...
+          go test ./adapter ./adapter/outbound ./adapter/outboundgroup ./adapter/provider ./common/net ./common/net/packet ./common/structure ./common/utils ./component/fakeip ./component/geodata/... ./component/nat ./component/sniffer ./component/trie ./component/updater ./dns ./hub/executor ./hub/route ./listener ./listener/sing ./listener/sing_tun ./rules/provider ./transport/anytls/session ./transport/gun ./transport/hysteria/core ./transport/sudoku/... ./transport/trojan ./transport/vless ./transport/xhttp ./transport/x365 ./transport/ninja ./transport/miu ./transport/iwan ./common/convert ./config ./tunnel
 
   build:
     needs: [test]
@@ -208,11 +208,11 @@ jobs:
             Built at `${{ env.BUILDTIME }}` from commit `${{ github.sha }}` (`${{ env.VERSION }}`).
 
             ### Highlights
-            - **Upstream [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) (`Alpha@148bb6b3`, `v1.19.35`+)**: Sudoku v2 (`tsudoku`, `#3643`) outbound & inbound, `mieru v3.41.0` (`#3638`), Tailscale `advertise-tags` (`#3632`), REST API group delay test fixed-selection preservation (`#3626`), macOS `KERN_PROCARGS2` process path fallback (`#3630`), `mihomo yq` subcommand, `sevenzip v1.6.6-alpha.1` / `lz4` memory optimization, plus all `v1.19.35` fixes
-            - **Full [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) `v1.20.5` core patches**:
-              - High-throughput TUN & UDP pipeline: async relay & worker pool (`patch_relay_async.go`, `patch_worker.go`), Linux/generic UDP batch send/recv (`patch_batch*.go`, `patch_udp_batch.go`), zero-copy `WriteBack` & direct TUN packet path (`patch_writeback.go`, `patch_direct.go`, `patch_packet_sender.go`), and native UDP deadline bypass for Shadowsocks/SOCKS5
-              - Fast large-config parsing & low memory: split-proxies YAML parser (`patch_split_proxies.go`), reflection field cache (`patch_field_cache.go`), unified flat mmap trie files (`patch_flat_file*.go`), batched async FakeIP bbolt persistence, dynamic elastic `RelayCopy` buffers, scoped LRU TLS/uTLS session caches, and `SingMux.CloseIdle()`
-              - Plus all `v1.20.0`–`v1.20.4` patches: `CloseIdle` (Hysteria/Hysteria2/TUIC/gRPC/VLESS-XHTTP/AnyTLS/SingMux/Miu/Iwan), QUIC Initial blocking toggle, Tailscale proxied UDP renewal, classical rule-set acceleration, MMDB reload `RWMutex`, URLTest/Fallback stability, overlay lifecycle hooks, `StateChangedCallback` / `OnProxiesUpdated`
+            - **Upstream [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) (`v1.19.36` / `Alpha@d3dadabf`)**: NaiveProxy outbound/inbound/UoT (`naive`), Sudoku v2 (`tsudoku`, `#3643`), `ssh-mldsa44-ed25519`, `mieru v3.41.0` (`#3638`), Linux dual-stack `UID`/`PROCESS-NAME` fix (`#3497`), `mekya` busy-loop fix (`#3679`), `h2mux` padding fix, `httputils.CloseTransport` DoH sharing, `trojan ws` `host` (`#3674`) & legacy `ss` base64 (`#3649`) converter fixes, Tailscale `advertise-tags` (`#3632`), REST API group delay test fixed-selection preservation (`#3626`), macOS `KERN_PROCARGS2` fallback (`#3630`), `mihomo yq` subcommand, and `wazero`/`sevenzip`/`lz4` optimizations
+            - **Full [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) `v1.20.6` core patches**:
+              - High-throughput TUN & UDP batch pipeline: Linux `recvmmsg`/`sendmmsg` & generic UDP batching (`patch_batch*.go`, `patch_udp_batch.go`), protocol UDP batching for **Shadowsocks, SOCKS5, AnyTLS, and Trojan**, async relay (`patch_relay_async.go`), zero-copy `WriteBack` & direct TUN packet path (`patch_writeback.go`, `patch_direct.go`, `patch_packet_sender.go`), TCP RST propagation (`patch_tcp_rst.go`), and native UDP deadline bypass
+              - Memory, config & compatibility: EasyTier idle memory reclaim (`patch_easytier_reclaim.go`), split-proxies YAML parser (`patch_split_proxies.go`), reflection field cache (`patch_field_cache.go`), extended share-link compat (`patch_compat.go` for WireGuard/Naive/MASQUE/Hy2+Realm/VMess/SS/SOCKS/HTTP), `cmfa` Android build tag alignment, DoH/DoQ `InitialPacketSize: 1200`, batched async FakeIP bbolt persistence, elastic `RelayCopy` buffers, and unified flat mmap trie files
+              - Plus all `v1.20.0`–`v1.20.5` patches: `CloseIdle` (Hysteria/Hysteria2/TUIC/gRPC/VLESS-XHTTP/AnyTLS/SingMux/Miu/Iwan), QUIC Initial blocking toggle, Tailscale proxied UDP renewal, classical rule-set acceleration, MMDB reload `RWMutex`, URLTest/Fallback stability, overlay lifecycle hooks, `StateChangedCallback` / `OnProxiesUpdated`
             - **Custom protocols & fixes**:
               - `iwan` (Panabit iWAN SD-WAN) userspace L3 outbound (`mipstack` / `gVisor`) with lazy connect, `CloseIdle()`, optional XOR encryption, `IPFRAG` reassembly, and `SEGRT` decrypt
               - `x365` outbound + share link converter; `miu` outbound, inbound listener, padding, `CloseIdle()`, and share link converter; `ninja` outbound (empty `password` fallback + hardened `#!PASS-INFO` deobfuscation); upstream `mieru` `#3236` fix preserved
@@ -220,7 +220,7 @@ jobs:
             ### Credits & Acknowledgements
             - Upstream core: [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) (GPL-3.0)
             - Protocol integrations & Bettbox core patches: [AirportR/mihomo](https://github.com/AirportR/mihomo) (`AirportR`, `wangwei354`)
-            - Protocol & ecosystem upstreams: [MiuProtocol/Miu](https://github.com/MiuProtocol/Miu) (MIT), [SakurakaiCat/x365-core](https://github.com/SakurakaiCat/x365-core), [Ricky-Hao/iwand](https://github.com/Ricky-Hao/iwand), [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) `v1.20.5`
+            - Protocol & ecosystem upstreams: [MiuProtocol/Miu](https://github.com/MiuProtocol/Miu) (MIT), [SakurakaiCat/x365-core](https://github.com/SakurakaiCat/x365-core), [Ricky-Hao/iwand](https://github.com/Ricky-Hao/iwand), [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox) `v1.20.6`
 
             > Unofficial personal build — please report build or runtime issues in this repository rather than upstream.
           files: |
